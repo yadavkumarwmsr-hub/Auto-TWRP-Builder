@@ -124,18 +124,26 @@ jobs:
           make ${{ github.event.inputs.BUILD_TARGET }}image -j3
         working-directory: ${{ steps.pwd.outputs.workspace-folder }}
 
+      - name: Collect outputs
+        run: |
+          mkdir -p release_out
+          find workspace/out/target/product -maxdepth 2 \( -name "recovery.img" -o -name "*.zip" \) -exec cp -v {} release_out/ \;
+          ls -lh release_out/
+
       - name: Upload to Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          files: |
-            workspace/out/target/product/${{ steps.gdt.outputs.DEVICE_NAME }}/${{ github.event.inputs.BUILD_TARGET }}.img
-            workspace/out/target/product/${{ steps.gdt.outputs.DEVICE_NAME }}/*.zip
-            workspace/out/target/product/${{ steps.gdt.outputs.DEVICE_NAME }}/*vendor*.img
-          name: ${{ steps.gdt.outputs.DEVICE_NAME }}-${{ github.run_id }}
-          tag_name: ${{ github.run_id }}
+          files: release_out/*
+          name: CPH1937-TWRP-${{ github.run_id }}
+          tag_name: twrp-${{ github.run_id }}
           body: |
             Manifest: ${{ github.event.inputs.MANIFEST_BRANCH }}
-            Device: ${{ steps.gdt.outputs.DEVICE_NAME }}
             Target: ${{ github.event.inputs.BUILD_TARGET }}.img
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Artifact backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: TWRP-CPH1937
+          path: release_out/*
